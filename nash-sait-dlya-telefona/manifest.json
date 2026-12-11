@@ -1,6 +1,6 @@
 {
-  "name": "няш",
-  "short_name": "няш",
+  "name": "няш-план",
+  "short_name": "няш-план",
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#fde8ef",

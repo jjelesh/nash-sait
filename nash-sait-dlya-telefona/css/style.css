@@ -169,7 +169,7 @@ input, select, textarea { font: inherit; color: var(--ink); }
   padding: 24px 16px 60px;
   background:
     linear-gradient(rgba(253, 232, 239, .45), rgba(253, 232, 239, .7) 60vw, var(--blush) 75vw),
-    url(../assets/bg.webp) center top / max(100%, 1100px) auto no-repeat,
+    url(../assets/bg-nyash-plan.jpg) center top / max(100%, 1100px) auto no-repeat,
     var(--blush);
 }
 .topnav {
@@ -1519,4 +1519,30 @@ html.wilt.spread-page::before, html.wilt body.spread-page { background-blend-mod
     overflow: visible;
     margin: auto;
   }
+}
+
+/* ---------- Название на главной ---------- */
+.site-brand { pointer-events: none; }
+.site-brand-title {
+  fill: #831e46;
+  stroke: #ffe9e8;
+  stroke-opacity: .75;
+  stroke-width: 1.8px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  font: 400 112px var(--script);
+  filter: drop-shadow(0 1px 5px #ffe9c9);
+  animation: site-brand-in 1.1s ease-out both;
+}
+.site-brand-sparks {
+  fill: #fff1d2;
+  stroke: #a76e42;
+  stroke-width: 1px;
+  opacity: .75;
+  animation: site-brand-spark 2.4s ease-in-out 2;
+}
+@keyframes site-brand-in { from { opacity: 0; } }
+@keyframes site-brand-spark { 50% { opacity: .22; } }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .site-brand-content { transform: scale(.64); }
 }
