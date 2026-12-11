@@ -1,6 +1,6 @@
 {
-  "name": "Наш сайт для Дарьи",
-  "short_name": "Наш сайт",
+  "name": "няш",
+  "short_name": "няш",
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#fde8ef",
