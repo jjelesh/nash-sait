@@ -125,9 +125,20 @@
     document.dispatchEvent(new CustomEvent('activity'));
     if (done) {
       const st = D.stats();
-      const extra = { 3: ' Три дня подряд — Лелуш поцеловал тебе руку.', 7: ' Неделя подряд! Мальчики гордятся тобой.', 14: ' Две недели! Джошуа пишет о тебе стихи.', 30: ' Месяц подряд. Ты и есть сильная личность.' }[st.streak] || '';
-      window.fx && fx.celebrate();
-      D.toast(['elian', 'Всё на сегодня выполнено. Держи поцелуй 💋 (' + st.streak + ' подряд).' + extra], 9000, 'sweet');
+      const milestones = {
+        3: ['kassian', 'Третья печать. Три дня подряд ты держишь слово. Моё уважение, Дарья.'],
+        7: ['elian', 'Семь дней подряд! Оливка, не трогай золотую ленту. Это её неделя.'],
+        14: ['kassian', 'Четырнадцать дней. Я больше не называю это удачей.'],
+        30: ['elian', 'Тридцать дней! Мы с Лелушем спорили, кто первым тебя поздравит. Кошки выиграли.']
+      };
+      const reply = milestones[st.streak] || pick([
+        ['elian', 'Список пуст. Можешь перестать мысленно разговаривать с ним. Сегодня ты всё закрыла 💋'],
+        ['kassian', 'Последняя галочка. Теперь я официально разрешаю тебе закрыть планер.'],
+        ['tigra', 'Мур. Последний пункт закрыт. Освобождай стул, теперь моя очередь.'],
+        ['snow', 'Оливка подняла голову и одобрительно моргнула. Дважды. За закрытый день.']
+      ]);
+      if (window.fx) fx.celebrate();
+      D.toast(reply, 9500, 'sweet');
     }
   }
 
@@ -192,38 +203,60 @@
 
   // ---------- Призы ----------
   const TIERS = [
-    { min: 120, who: 'elian', text: 'Два часа учёбы! Джошуа целует тебе руку 💋 Продолжай, до большого приза осталось три часа.' },
-    { min: 210, who: 'kassian', text: 'Три с половиной часа. Признаю, я впечатлён. Ещё полтора — и в 23:00 тебя ждёт сюрприз.' },
-    { min: 300, who: 'elian', text: 'Пять часов! Ты сделала это. В 23:00 мы придём лично 💋' }
+    { min: 120, who: 'elian', text: 'Два часа. Положи ручку на минуту. Мяфка уже греет тебе место.' },
+    { min: 210, who: 'kassian', text: 'Три с половиной часа. Признаюсь, я уже дважды сверил твой таймер. Впечатлён.' },
+    { min: 300, who: 'elian', text: 'Пять часов! Я зажигаю огни в оранжерее. Увидимся в 23:00.' }
   ];
   function prizeCheck(before, after) {
-    TIERS.forEach((t) => { if (before < t.min && after >= t.min) setTimeout(() => D.toast([t.who, t.text], 10000, 'sweet'), 1500); });
-    if (after >= 300 && new Date().getHours() >= 23) setTimeout(() => grandPrize(), 3000);
+    TIERS.forEach((t) => {
+      if (before < t.min && after >= t.min) {
+        setTimeout(() => {
+          if (window.fx) fx.celebrate();
+          D.toast([t.who, t.text], 10000, 'sweet');
+        }, 1500);
+      }
+    });
+    if (before < 300 && after >= 300 && new Date().getHours() >= 23) setTimeout(() => grandPrize(), 3000);
   }
 
   function grandPrize(demo) {
+    if (document.querySelector('.prize-wrap')) return;
     const day = new Date().getHours() < 5 ? iso(new Date(Date.now() - 864e5)) : iso();
     const mins = demo ? 320 : minutesToday(day);
-    if (!demo) store.set('prize:' + day, true);
+    if (!demo) {
+      if (store.get('prize:' + day, false)) return;
+      store.set('prize:' + day, true);
+    }
     const g = greeting();
     const wrap = h('div', { class: 'prize-wrap' });
     const cats = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5).slice(0, 3);
+    const close = () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 500); };
+    const closeButton = h('button', { class: 'btn', onclick: close }, 'Забрать поздравление');
     wrap.append(
-      h('img', { class: 'prize-boy left', src: 'assets/heroes/lelouch-cut-sweet.png', alt: '', onerror: function () { this.remove(); } }),
-      h('img', { class: 'prize-boy right', src: 'assets/heroes/joshua-cut-sweet.png', alt: '', onerror: function () { this.remove(); } }),
-      h('div', { class: 'prize-card' },
-        h('p', { class: 'prize-kicker' }, 'Приз дня'),
-        h('h2', {}, g.name.charAt(0).toUpperCase() + g.name.slice(1) + ', ты сделала это'),
-        h('p', { class: 'prize-stats' }, fmtMin(mins) + ' учёбы · ' + '🍓'.repeat(Math.min(12, Math.floor(mins / 40))) + ' ' + Math.floor(mins / 40)),
+      h('div', { class: 'prize-cast', 'aria-hidden': 'true' },
+        h('img', { class: 'prize-boy left', src: 'assets/heroes/lelouch-cut-sweet.png', alt: '', onerror: function () { this.remove(); } }),
+        h('img', { class: 'prize-boy right', src: 'assets/heroes/joshua-cut-sweet.png', alt: '', onerror: function () { this.remove(); } })),
+      h('div', { class: 'prize-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'prize-title' },
+        h('p', { class: 'prize-kicker' }, demo ? 'Предпросмотр награды' : 'Золотой вечер'),
+        h('h2', { id: 'prize-title' }, g.name.charAt(0).toUpperCase() + g.name.slice(1) + ', огни зажглись'),
+        h('p', { class: 'prize-stats' }, fmtMin(mins) + ' учёбы · 🍓 ' + Math.floor(mins / 40)),
         h('div', { class: 'prize-lines' },
-          h('p', {}, h('b', {}, 'Лелуш: '), 'Пять часов. Я знал, что ты сильнее, чем думаешь. Сегодня ты заслужила всё.'),
-          h('p', {}, h('b', {}, 'Джошуа: '), 'Иди сюда, наша умница. Целуем в макушку — и марш спать 💋'),
-          h('p', {}, h('b', {}, 'Мяфка и Оливка: '), 'Мур-мур. (Перевод: мы тобой гордимся и ждём на подушке.)')),
-        h('div', { class: 'polaroids' }, cats.map((n, i) => h('figure', { style: '--r:' + (i * 7 - 7) + 'deg' }, h('img', { src: 'assets/heroes/cats-photo-' + n + '.jpg', alt: '' }), h('figcaption', {}, ['наши звёзды', 'гордимся', 'мур'][i])))),
-        h('button', { class: 'btn', onclick: () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 500); } }, 'Спасибо, мальчики 💋')));
+          h('p', {}, h('b', {}, 'Лелуш: '), 'Я обещал открыть оранжерею после пяти часов. Слышишь? Это я поворачиваю ключ.'),
+          h('p', {}, h('b', {}, 'Джошуа: '), 'Сегодня твоя очередь сидеть у окна. Чай уже здесь. За учебниками я тебя до утра не ищу.'),
+          h('p', {}, h('b', {}, 'Мяфка и Оливка: '), 'Одну подушку узурпировали. Вторую оставили тебе. Это и есть торжественная часть.')),
+        h('div', { class: 'polaroids' }, cats.map((n) => h('figure', {}, h('img', { src: 'assets/heroes/reaction-cats-' + n + '.jpg', alt: 'Мяфка и Оливка', loading: 'lazy' })))),
+        closeButton));
+    wrap.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') close();
+    });
     document.body.append(wrap);
-    let n = 0;
-    const iv = setInterval(() => { window.fx && fx.celebrate(Math.random() * innerWidth, Math.random() * innerHeight * 0.6); if (++n > 8) clearInterval(iv); }, 450);
+    closeButton.focus();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let bursts = 0;
+    const iv = setInterval(() => {
+      if (wrap.classList.contains('out') || !wrap.isConnected || ++bursts > 5) { clearInterval(iv); return; }
+      if (window.fx) fx.celebrate(Math.random() * innerWidth, Math.random() * innerHeight * 0.6);
+    }, 450);
   }
 
   // ---------- Плавающий таймер на всех страницах ----------
@@ -441,8 +474,11 @@
         h('div', { class: 'berry-row' }, Array.from({ length: Math.max(8, berries() + 1) }, (_, i) => h('span', { class: i < berries() ? 'on' : '' }, '🍓'))),
         h('p', { class: 'today-stats' }, 'Сегодня: ' + fmtMin(mins) + ' · ' + berries() + ' 🍓 (одна клубничка = 40 минут учёбы)'),
         h('div', { class: 'tiers' }, TIERS.map((t) => h('span', { class: mins >= t.min ? 'on' : '' }, (mins >= t.min ? '✓ ' : '') + fmtMin(t.min)))),
-        h('p', { class: 'muted' }, 'От 5 часов в день — в 23:00 большой приз от мальчиков на весь экран.'),
-        null].filter(Boolean));
+        h('p', { class: 'muted' }, 'От 5 часов в день — в 23:00 открывается сцена награды.'),
+        h('div', { class: 'reaction-previews' },
+          h('button', { class: 'btn-ghost', onclick: () => scoldUnfinished(4, true) }, 'Посмотреть выговор'),
+          h('button', { class: 'btn-ghost', onclick: () => grandPrize(true) }, 'Посмотреть награду'))
+      ].filter(Boolean));
       tick();
     };
     render();
@@ -635,53 +671,105 @@
     return n;
   }
 
-  // Выговор за пропуски. Закрыть нельзя, пока не примешь долг; за 3+ дня — ещё и обещание.
-  function scoldUnfinished(n) {
+  // Два героя по-разному реагируют на один пропуск, серию и возвращение после паузы.
+  function scoldUnfinished(n, preview = false) {
+    if (document.querySelector('.reaction-scold')) return;
     const yest = addDays(iso(), -1);
-    const left = todayItems(yest).filter((i) => !i.done);
+    const left = preview ? [] : todayItems(yest).filter((i) => !i.done);
     const lastSeen = store.get('lastSeen', iso());
     const away = Math.max(0, Math.round((new Date(iso() + 'T12:00') - new Date(lastSeen + 'T12:00')) / 864e5) - 1);
-    const L = n >= 4 ? 'severe' : n >= 2 ? 'medium' : 'mild';
-    const lines = {
-      mild: [['kassian', 'Вчера ты не доделала день. Я всё видел: ' + left.length + ' ' + plural(left.length, 'пункт остался', 'пункта остались', 'пунктов остались') + '.'],
-        ['elian', 'Без поцелуя вчера, Дарьюшка. Долг закроем сегодня.']],
-      medium: [['kassian', n + ' ' + plural(n, 'день', 'дня', 'дней') + ' подряд без выполненного плана. Это уже привычка, и мне она не нравится.'],
-        ['elian', 'Я ждал. Поцелуи сами себя не заработают. Сегодня — двойная норма.']],
-      severe: [['kassian', n + ' ' + plural(n, 'день', 'дня', 'дней') + ' без выполненного дня. Цветок вянет, и мы тоже. «Уехать учиться» — пока просто слова.'],
-        ['elian', 'Мне правда грустно, Дарья. Возвращайся — но по-настоящему, с обещанием.']]
-    }[L];
-    if (away >= 2) lines.unshift(['tigra', 'Тебя не было ' + away + ' ' + plural(away, 'день', 'дня', 'дней') + '. Мяфка сидела у двери и ждала. Оливка обиделась.']);
+    const level = n >= 4 ? 'severe' : n >= 2 ? 'medium' : 'mild';
+    const scenes = {
+      mild: {
+        title: 'Вчерашний протокол',
+        lelouch: [
+          'Так. Вчерашний список так и остался открытым. Сегодня я хочу увидеть, какой пункт исчезнет первым.',
+          'Я дошёл до последней строки. Она всё ещё ждёт. Открой план и выбери, с чего начнёшь.'
+        ],
+        joshua: [
+          'Оливка заняла закладку в закрытом учебнике. Чтобы его открыть, придётся с ней договориться.',
+          'Чай ещё тёплый. Дам тебе пять минут разогнаться, а потом хочу услышать, что ты сделала.'
+        ]
+      },
+      medium: {
+        title: 'Вызов в оранжерею',
+        lelouch: [
+          'Снова перенос. Я устал видеть одну и ту же строку. Поставь таймер и покажи результат до сигнала.',
+          'Отложенные пункты уже знают дорогу на завтра. Сегодня один из них туда не попадёт. Выбирай.'
+        ],
+        joshua: [
+          'Я разложил бумаги. Оливка садится прямо на первую. Она больше не намерена ждать, пока ты дочитаешь список.',
+          'Знаешь, какой звук я хочу услышать? Старт таймера. Начинай с того, что можно открыть прямо сейчас.'
+        ]
+      },
+      severe: {
+        title: 'Разбор при закрытых дверях',
+        lelouch: [
+          'Довольно. Я уже выучил список твоих переносов наизусть. Выбери один долг, открой его и покажи мне первый законченный кусок.',
+          'У меня закончились новые формулировки для старых переносов. Хватит репетировать начало. Сделай первый шаг, и разбор закончен.'
+        ],
+        joshua: [
+          'Да, я злюсь. Ты пришла, и это важно, но разговоров на сегодня хватит. Открой самое срочное. Я останусь рядом, пока начнёшь.',
+          'Оливка уже шипит на стопку дел. Садись. Начинаем с десяти минут, потом я хочу увидеть, что изменилось.'
+        ]
+      }
+    };
+    const scene = scenes[level];
+    const lines = [['kassian', pick(scene.lelouch)], ['elian', pick(scene.joshua)]];
+    if (!preview && away >= 2) lines.push(['tigra', 'Я караулила дверь. Раз вернулась — садись, пока я не уснула на твоём плане.']);
     const nPen = Math.min(8, n * 2);
-    const pens = D.PENALTIES.slice().sort(() => Math.random() - 0.5).concat(D.PENALTIES).slice(0, nPen);
-    const promise = n >= 3 ? 'я больше не пропускаю' : '';
-    const wrap = h('div', { class: 'scold-wrap blocking' });
+    const pens = D.PENALTIES.slice().sort(() => Math.random() - 0.5).slice(0, nPen);
+    const promise = n >= 3 && !preview ? 'я больше не пропускаю' : '';
+    const wrap = h('div', { class: 'scold-wrap reaction-scold reaction-' + level + (preview ? '' : ' blocking') });
     const close = () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 350); };
-    const input = promise ? h('input', { type: 'text', class: 'search', placeholder: 'напиши: ' + promise, autocomplete: 'off' }) : null;
+    const input = promise ? h('input', { type: 'text', class: 'search', 'aria-label': 'Обещание', placeholder: 'напиши: ' + promise, autocomplete: 'off' }) : null;
+    const heading = h('h2', { class: 'scold-kicker', id: 'reaction-scold-title', tabindex: '-1' }, scene.title);
+    const label = n + ' ' + plural(n, 'день', 'дня', 'дней') + ' подряд с незакрытым планом';
     const body = h('div', { class: 'scold-body' },
-      h('p', { class: 'scold-kicker' }, n === 1 ? 'Вчера — без поцелуя' : n + ' ' + plural(n, 'день', 'дня', 'дней') + ' без поцелуя'),
-      ...lines.map(([w, t]) => { const row = h('div', { class: 'scold-line' }); row.innerHTML = D.portrait(w, 'angry'); row.append(h('div', {}, h('b', {}, D.WHO[w].name), h('p', {}, t))); return row; }),
-      left.length ? h('div', { class: 'scold-pen' }, h('b', {}, 'Не сделано вчера:'), h('ul', {}, left.slice(0, 8).map((i) => h('li', {}, '✗ ' + i.t.replace(/ · \d+\/\d+$/, ''))))) : null,
-      h('div', { class: 'scold-pen debt' }, h('b', {}, 'Долг на сегодня (' + nPen + '):'), h('ul', {}, pens.map((p) => h('li', {}, '⚔ ' + p))),
-        h('p', { class: 'muted' }, 'Пока долг не закрыт, поцелуя не будет, а цветок будет вянуть.')),
-      input ? h('p', {}, 'Чтобы продолжить, напиши обещание: «' + promise + '»') : null,
+      h('p', { class: 'reaction-count' }, preview ? 'Предпросмотр · ' + label : label),
+      heading,
+      ...lines.map(([who, line]) => {
+        const row = h('div', { class: 'scold-line' });
+        row.innerHTML = D.portrait(who, level === 'mild' ? 'smug' : 'angry');
+        row.append(h('div', {}, h('b', {}, D.WHO[who].name), h('p', {}, line)));
+        return row;
+      }),
+      left.length ? h('div', { class: 'scold-pen' }, h('b', {}, 'Не сделано вчера'),
+        h('ul', {}, left.slice(0, 8).map((i) => h('li', {}, '✗ ' + i.t.replace(/ · \d+\/\d+$/, ''))))) : null,
+      !preview ? h('div', { class: 'scold-pen debt' }, h('b', {}, 'Долг на сегодня (' + nPen + ')'),
+        h('ul', {}, pens.map((p) => h('li', {}, '⚔ ' + p)))) : null,
+      input ? h('p', {}, 'Чтобы принять долг, напиши «' + promise + '».') : null,
       input,
-      h('div', { class: 'scold-btns' },
-        h('button', { class: 'btn', onclick: () => {
-          if (input && input.value.trim().toLowerCase().replace(/ё/g, 'е') !== promise.replace(/ё/g, 'е')) { input.classList.add('shake'); setTimeout(() => input.classList.remove('shake'), 500); input.focus(); return; }
-          const today = iso();
-          left.filter((i) => !i.must).forEach((i) => addEvent(today, i.t, i.time || '', i.dur || 60));
-          pens.forEach((p) => addEvent(today, '⚔ Долг: ' + p, '', 40));
-          store.set('scold:accepted:' + today, true);
-          close();
-          applyWilt();
-          setTimeout(() => D.toast(['kassian', 'Долг в плане на сегодня. Я буду напоминать каждые полчаса, пока не закроешь.'], 9000, 'smug'), 400);
-        } }, 'Принимаю долг'),
-        h('button', { class: 'btn-ghost', onclick: remindersIcs }, '📅 Напоминания в календарь iPhone')));
-    const fig = h('div', {});
-    fig.innerHTML = D.figure(lines.find((l) => l[0] !== 'tigra')[0]);
-    wrap.append(h('div', { class: 'scold', role: 'dialog' }, fig.firstChild || '', body));
+      preview ? h('button', { class: 'btn', onclick: close }, 'Закрыть')
+        : h('div', { class: 'scold-btns' },
+          h('button', { class: 'btn', onclick: () => {
+            if (input && input.value.trim().toLowerCase().replace(/ё/g, 'е') !== promise) {
+              input.classList.add('shake');
+              setTimeout(() => input.classList.remove('shake'), 500);
+              input.focus();
+              return;
+            }
+            const today = iso();
+            if (store.get('scold:accepted:' + today, false)) return;
+            left.filter((i) => !i.must).forEach((i) => addEvent(today, i.t, i.time || '', i.dur || 60));
+            pens.forEach((p) => addEvent(today, '⚔ Долг: ' + p, '', 40));
+            store.set('scold:accepted:' + today, true);
+            close();
+            applyWilt();
+            setTimeout(() => D.toast(['kassian', 'Долг в плане. Начни с одного пункта. Следующая реплика — за тобой.'], 9000, 'smug'), 400);
+          } }, 'Принимаю долг'),
+          h('button', { class: 'btn-ghost', onclick: remindersIcs }, '📅 Напоминания в календарь iPhone')));
+    const cast = h('div', { class: 'reaction-cast', 'aria-hidden': 'true' });
+    const mood = level === 'mild' ? 'smug' : 'angry';
+    for (const hero of ['lelouch', 'joshua']) {
+      cast.append(h('img', { src: 'assets/heroes/' + hero + '-cut-' + mood + '.png', alt: '',
+        onerror: function () { this.remove(); } }));
+    }
+    wrap.append(h('div', { class: 'scold reaction-panel', role: 'dialog', 'aria-modal': 'true',
+      'aria-labelledby': 'reaction-scold-title' }, cast, body));
+    if (preview) wrap.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
     document.body.append(wrap);
-    if (input) setTimeout(() => input.focus(), 300);
+    heading.focus({ preventScroll: true });
   }
 
   // Долг: несделанные пункты «⚔ Долг» на сегодня.
@@ -797,6 +885,15 @@
     const n = failedDays();
     const today = iso();
     applyWilt();
+    if (store.get('scold:accepted:' + today, false)) {
+      const completedDebt = (events()[today] || []).filter((event) => /^⚔ Долг:/.test(event.t));
+      if (completedDebt.length && completedDebt.every((event) => event.done)
+          && !store.get('scold:recovered:' + today, false)) {
+        store.set('scold:recovered:' + today, true);
+        if (window.fx) fx.celebrate();
+        D.toast(['elian', 'Долг закрыт. Лелуш убрал протокол в ящик, Оливка перестала шипеть. Рад, что ты вернулась в свой ритм.'], 10000, 'sweet');
+      }
+    }
     if (!n || store.get('kisses', {})[today]) return;
     if (!store.get('scold:accepted:' + today, false)) {
       if (!document.querySelector('.scold-wrap.blocking')) scoldUnfinished(n);
@@ -805,7 +902,11 @@
     const d = debtLeft(), last = store.get('debt:nag', 0);
     if (d && Date.now() - last > 30 * 60000) {
       D.rawSet('debt:nag', Date.now());
-      D.toast(['kassian', 'Долг ещё не закрыт: ' + d + ' ' + plural(d, 'пункт', 'пункта', 'пунктов') + '. Я жду.'], 10000, 'angry');
+      const remaining = d + ' ' + plural(d, 'пункт остался', 'пункта осталось', 'пунктов осталось');
+      D.toast(pick([
+        ['kassian', remaining + '. Я снова открыл протокол. Какой пункт вычёркиваем первым?'],
+        ['elian', remaining + '. Оливка переворачивает песочные часы. Начни с того, что займёт меньше всего времени.']
+      ]), 10000, 'angry');
     }
   }
 
