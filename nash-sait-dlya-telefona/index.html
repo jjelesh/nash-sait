@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="няш-план">
@@ -15,10 +15,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Great+Vibes&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261212-daycoach">
-  <link rel="stylesheet" href="css/home-bloom.css?v=2">
 </head>
 <body class="home">
-  <svg class="stage" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMin slice" aria-label="Цветок с разделами">
+  <svg class="stage" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-label="Цветок с разделами">
     <defs>
       <radialGradient id="petalGlow">
         <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
@@ -42,7 +41,8 @@
     <g id="petals">
       <g class="site-brand" transform="translate(836 323)">
         <g class="site-brand-content">
-          <text class="site-brand-title" text-anchor="middle" role="heading" aria-level="1">няш-план</text>
+          <text class="site-brand-title" text-anchor="middle" textLength="545"
+                lengthAdjust="spacingAndGlyphs" role="heading" aria-level="1">няш-план</text>
         </g>
       </g>
     </g>
@@ -60,21 +60,14 @@
     </details>
   </aside>
 
-  <main class="bloom-main">
-    <div class="bloom-title">
-      <span class="bloom-stars" aria-hidden="true">✧　✦　✧</span>
-      <h1>няш-план</h1>
-    </div>
-    <nav class="petal-list" id="petalList" aria-label="Разделы няш-плана"></nav>
-    <div class="bloom-garden" aria-hidden="true"></div>
-  </main>
+  <nav class="petal-list" id="petalList"></nav>
 
-  <nav class="bloom-dock" aria-label="Быстрые действия">
-    <a class="dock-action" href="section.html?s=plan"><span aria-hidden="true">☾</span>Мой день</a>
-    <button class="dock-action bloom-add" aria-label="Добавить задачу" onclick="day.openWatch()"><span aria-hidden="true">＋</span>Задача</button>
-    <button class="dock-action" id="menuBtn" aria-expanded="false" aria-controls="homeMenu"><span aria-hidden="true">✿</span>Меню</button>
-  </nav>
-  <div class="home-bar home-menu" id="homeMenu" aria-label="Меню сайта" hidden>
+  <button class="home-menu-btn" id="menuBtn" aria-expanded="false" aria-controls="homeMenu">
+    <svg viewBox="0 0 34 24" aria-hidden="true"><path d="M3 20 L5 7 L11 13 L17 3 L23 13 L29 7 L31 20 Z"/><path d="M3 22 H31"/></svg>
+    <span>меню</span>
+  </button>
+  <div class="home-bar home-menu" id="homeMenu" hidden>
+    <a class="pill pill-main" href="section.html?s=plan">☾ Мой день</a>
     <button class="pill pill-main" onclick="day.whatNow()">✦ Что мне делать?</button>
     <button class="pill sos-pill" onclick="day.urge()">♥ SOS: залипаю</button>
     <span class="menu-sep"></span>
@@ -143,23 +136,13 @@
 
       const li = document.createElement('a');
       li.href = href;
-      li.className = 'bloom-petal';
-      li.style.setProperty('--petal-order', i);
-      const icon = document.createElement('span');
-      icon.className = 'petal-symbol';
-      icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = p.icon;
-      const name = document.createElement('b');
-      name.textContent = L.name;
-      const sub = document.createElement('small');
-      sub.textContent = L.sub;
-      li.append(icon, name, sub);
+      li.innerHTML = '<b>' + LABELS[s.id].name + '</b><small>' + LABELS[s.id].sub + '</small>';
       list.appendChild(li);
     });
 
     // Мерцающие искорки над цветком.
     const sp = document.getElementById('sparkles');
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 22; i++) {
       const x = 520 + Math.random() * 640, y = 440 + Math.random() * 420, r = 1.5 + Math.random() * 2.5;
       el('circle', { class: 'sparkle', cx: x, cy: y, r, style: `animation-delay:${(Math.random() * 3).toFixed(2)}s;animation-duration:${(2 + Math.random() * 3).toFixed(2)}s` }, sp);
     }
@@ -172,27 +155,11 @@
     document.getElementById('hgStats').textContent = (st.streak ? '💋 ' + st.streak + ' · ' : '') + '🍓 ' + day.berries() + ' · ' + (items.length ? 'дел: ' + items.length : 'дел нет') ;
     document.getElementById('todaySummary').textContent = items.length ? 'что сегодня ▾' : g.sub;
 
-    const menuBtn = document.getElementById('menuBtn');
-    const menu = document.getElementById('homeMenu');
-    const setMenu = (open) => {
-      menu.hidden = !open;
-      menuBtn.setAttribute('aria-expanded', String(open));
-      document.body.classList.toggle('bloom-menu-open', open);
-      if (open) menu.querySelector('button').focus({ preventScroll: true });
-    };
-    menuBtn.addEventListener('click', () => setMenu(menu.hidden));
-    document.addEventListener('click', (event) => {
-      if (!menu.hidden && !menu.contains(event.target) && !menuBtn.contains(event.target)) setMenu(false);
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !menu.hidden) {
-        setMenu(false);
-        menuBtn.focus({ preventScroll: true });
-      }
-    });
-    menu.querySelectorAll('.pill-main, .sos-pill').forEach((item) => {
-      item.addEventListener('click', () => setMenu(false));
-    });
+    // Меню внизу: одна кнопка-корона вместо ряда пилюль.
+    const menuBtn = document.getElementById('menuBtn'), menu = document.getElementById('homeMenu');
+    const setMenu = (open) => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', open); menuBtn.classList.toggle('open', open); };
+    menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
+    document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
     const todayListEl = document.getElementById('todayList');
     todayListEl.replaceChildren(...(items.length ? items : [{ t: g.sub }]).map((it) => {
       const li = document.createElement('li');
