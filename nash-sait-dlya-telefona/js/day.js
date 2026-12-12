@@ -282,8 +282,20 @@
 
   // ---------- План по свободному времени и вечерний разбор ----------
   const coachDateLabel = (date) => new Date(date + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-  const coachDuration = (item) => Number.isInteger(+item.dur) && +item.dur > 0 ? +item.dur : 30;
-  const coachEstimated = (item) => !(Number.isInteger(+item.dur) && +item.dur > 0);
+  function coachKnownDuration(item) {
+    const clock = (value) => {
+      const match = value?.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+      return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+    };
+    // Раньше в списке длительностей не было 20 и 45 минут, конец блока могли писать в его имени.
+    const range = item.t.match(/^\s*(\d\d:\d\d)\s*[–—-]\s*(\d\d:\d\d)/);
+    const end = item.t.match(/\(до (\d\d:\d\d)\)\s*$/);
+    const explicit = range ? clock(range[2]) - clock(range[1]) : clock(end?.[1]) - clock(item.time);
+    if (explicit > 0 && explicit <= 720) return explicit;
+    return Number.isInteger(+item.dur) && +item.dur > 0 ? +item.dur : 0;
+  }
+  const coachDuration = (item) => coachKnownDuration(item) || 30;
+  const coachEstimated = (item) => !coachKnownDuration(item);
   const coachTitle = (title) => title.replace(/^\s*\d\d:\d\d\s*[–—-]\s*\d\d:\d\d\s*[–—-]\s*/, '').trim();
 
   function coachTasks(date) {
@@ -338,7 +350,8 @@
       return 'Задача уже изменилась. Открой её заново.';
     }
 
-    const names = steps.length ? steps.map((step) => coachTitle(item.t) + ' — ' + step) : [coachTitle(item.t)];
+    const title = coachTitle(item.t).replace(/\s*\(до \d\d:\d\d\)\s*$/, '');
+    const names = steps.length ? steps.map((step) => title + ' — ' + step) : [title];
     const total = coachDuration(item);
     const stepDuration = Math.max(5, Math.floor(total / names.length));
     const moves = (Number(current.coachMoves) || 0) + (target !== source.day && !steps.length && !item.hot ? 1 : 0);
