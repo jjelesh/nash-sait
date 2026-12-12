@@ -672,6 +672,10 @@
   }
 
   // Два героя по-разному реагируют на один пропуск, серию и возвращение после паузы.
+  const SCOLD_PAUSE_KEY = 'dasha-scold-paused-day';
+  let postponedScoldDay = '';
+  try { postponedScoldDay = sessionStorage.getItem(SCOLD_PAUSE_KEY) || ''; } catch (e) {}
+
   function scoldUnfinished(n, preview = false) {
     if (document.querySelector('.reaction-scold')) return;
     const yest = addDays(iso(), -1);
@@ -723,6 +727,11 @@
     const wrap = h('div', { class: 'scold-wrap reaction-scold reaction-' + level + (preview ? '' : ' blocking') });
     const close = () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 350); };
     const input = promise ? h('input', { type: 'text', class: 'search', 'aria-label': 'Обещание', placeholder: 'напиши: ' + promise, autocomplete: 'off' }) : null;
+    const goToPlan = () => {
+      postponedScoldDay = iso();
+      try { sessionStorage.setItem(SCOLD_PAUSE_KEY, postponedScoldDay); } catch (e) {}
+      close();
+    };
     const heading = h('h2', { class: 'scold-kicker', id: 'reaction-scold-title', tabindex: '-1' }, scene.title);
     const label = n + ' ' + plural(n, 'день', 'дня', 'дней') + ' подряд с незакрытым планом';
     const body = h('div', { class: 'scold-body' },
@@ -758,6 +767,7 @@
             applyWilt();
             setTimeout(() => D.toast(['kassian', 'Долг в плане. Начни с одного пункта. Следующая реплика — за тобой.'], 9000, 'smug'), 400);
           } }, 'Принимаю долг'),
+          h('button', { class: 'btn-ghost', onclick: goToPlan }, 'К плану'),
           h('button', { class: 'btn-ghost', onclick: remindersIcs }, '📅 Напоминания в календарь iPhone')));
     const cast = h('div', { class: 'reaction-cast', 'aria-hidden': 'true' });
     const mood = level === 'mild' ? 'smug' : 'angry';
@@ -767,7 +777,9 @@
     }
     wrap.append(h('div', { class: 'scold reaction-panel', role: 'dialog', 'aria-modal': 'true',
       'aria-labelledby': 'reaction-scold-title' }, cast, body));
-    if (preview) wrap.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+    wrap.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') (preview ? close : goToPlan)();
+    });
     document.body.append(wrap);
     heading.focus({ preventScroll: true });
   }
@@ -896,7 +908,7 @@
     }
     if (!n || store.get('kisses', {})[today]) return;
     if (!store.get('scold:accepted:' + today, false)) {
-      if (!document.querySelector('.scold-wrap.blocking')) scoldUnfinished(n);
+      if (postponedScoldDay !== today && !document.querySelector('.scold-wrap.blocking')) scoldUnfinished(n);
       return;
     }
     const d = debtLeft(), last = store.get('debt:nag', 0);
