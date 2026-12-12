@@ -82,14 +82,14 @@
       const key = s.id + ':planner:' + week;
       const plan = store.get(key, null);
       if (!plan) return;
-      plan[wd].forEach((it, i) => out.push({ t: it.t, done: it.done, tag: s.title, set: (v) => { const p = store.get(key); p[wd][i].done = v; store.set(key, p); } }));
+      (plan[wd] || []).forEach((it, i) => out.push({ t: it.t, dur: it.dur, done: it.done, tag: s.title, coach: { kind: 'week', key, day, weekday: wd, index: i, record: it }, set: (v) => { const p = store.get(key); p[wd][i].done = v; store.set(key, p); } }));
     });
     const tm = store.get('plan:tomorrow', null);
-    if (tm && tm.for === day) tm.items.forEach((it, i) => out.push({ t: it.t, done: it.done, tag: 'план', set: (v) => { const p = store.get('plan:tomorrow'); p.items[i].done = v; store.set('plan:tomorrow', p); } }));
+    if (tm && tm.for === day) tm.items.forEach((it, i) => out.push({ t: it.t, dur: it.dur, done: it.done, tag: 'план', coach: { kind: 'tomorrow', key: 'plan:tomorrow', day, index: i, record: it }, set: (v) => { const p = store.get('plan:tomorrow'); p.items[i].done = v; store.set('plan:tomorrow', p); } }));
     store.get('ddz:deadlines', []).forEach((it, i) => {
-      if (it.date === day || (day === iso() && it.date < day && !it.done)) out.push({ t: it.t, done: it.done, tag: it.date < day ? 'просрочено' : 'дедлайн', hot: true, set: (v) => { const p = store.get('ddz:deadlines'); p[i].done = v; store.set('ddz:deadlines', p); } });
+      if (it.date === day || (day === iso() && it.date < day && !it.done)) out.push({ t: it.t, done: it.done, tag: it.date < day ? 'просрочено' : 'дедлайн', hot: true, due: it.date, dur: it.dur, coach: { kind: 'deadline', key: 'ddz:deadlines', day: it.date, index: i, record: it }, set: (v) => { const p = store.get('ddz:deadlines'); p[i].done = v; store.set('ddz:deadlines', p); } });
     });
-    (events()[day] || []).forEach((it, i) => out.push({ t: it.t, time: it.time, dur: it.dur, done: it.done, tag: it.time || 'событие', ev: i, set: (v) => { const e = events(); e[day][i].done = v; store.set('events', e); } }));
+    (events()[day] || []).forEach((it, i) => out.push({ t: it.t, time: it.time, dur: it.dur, done: it.done, tag: it.time || 'событие', ev: i, coach: { kind: 'event', day, index: i, record: it }, set: (v) => { const e = events(); e[day][i].done = v; store.set('events', e); } }));
     return out;
   }
 
@@ -279,6 +279,216 @@
 
   // ---------- Виджеты ----------
   const X = {};
+
+  // ---------- План по свободному времени и вечерний разбор ----------
+  const coachDateLabel = (date) => new Date(date + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const coachDuration = (item) => Number.isInteger(+item.dur) && +item.dur > 0 ? +item.dur : 30;
+  const coachEstimated = (item) => !(Number.isInteger(+item.dur) && +item.dur > 0);
+  const coachTitle = (title) => title.replace(/^\s*\d\d:\d\d\s*[–—-]\s*\d\d:\d\d\s*[–—-]\s*/, '').trim();
+
+  function coachTasks(date) {
+    return todayItems(date).filter((item) => !item.must && !item.done && item.coach);
+  }
+
+  function coachSuggestion(date, budget) {
+    const tasks = coachTasks(date);
+    const stemWords = (title) => new Set((coachTitle(title).toLocaleLowerCase('ru-RU').match(/[а-яёa-z0-9]{4,}/g) || []).map((word) => word.slice(0, 4)));
+    const ordered = tasks.filter((item) => {
+      // Старый «План на завтра» мог хранить тот же блок текстом, а расписание — со временем.
+      if (item.coach.kind !== 'tomorrow') return true;
+      const start = item.t.match(/^\s*(\d\d:\d\d)\s*[–—-]\s*\d\d:\d\d/);
+      if (!start) return true;
+      const words = stemWords(item.t);
+      const matches = tasks.filter((other) => other.time === start[1]
+        && [...stemWords(other.t)].filter((word) => words.has(word)).length >= 2);
+      return matches.length !== 1;
+    }).sort((a, b) =>
+      Number(!!b.hot) - Number(!!a.hot)
+      || (a.due || '9999').localeCompare(b.due || '9999')
+      || (a.time || '99').localeCompare(b.time || '99'));
+    const picks = [];
+    const seen = new Set();
+    let remaining = budget;
+    for (const item of ordered) {
+      const key = coachTitle(item.t).toLocaleLowerCase('ru-RU');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const duration = coachDuration(item);
+      if (duration > remaining) continue;
+      picks.push(item);
+      remaining -= duration;
+    }
+    return { picks, remaining, next: ordered[0] };
+  }
+
+  function commitCoachChange(item, target, time, steps) {
+    const source = item.coach;
+    const days = events();
+    let folder, list;
+    if (source.kind === 'event') {
+      list = days[source.day] || [];
+    } else {
+      folder = store.get(source.key, null);
+      list = source.kind === 'tomorrow'
+        ? (folder?.for === source.day ? folder.items : null)
+        : source.kind === 'week' ? folder?.[source.weekday] : folder;
+    }
+    const current = list?.[source.index];
+    if (!current || current.done || JSON.stringify(current) !== JSON.stringify(source.record)) {
+      return 'Задача уже изменилась. Открой её заново.';
+    }
+
+    const names = steps.length ? steps.map((step) => coachTitle(item.t) + ' — ' + step) : [coachTitle(item.t)];
+    const total = coachDuration(item);
+    const stepDuration = Math.max(5, Math.floor(total / names.length));
+    const moves = (Number(current.coachMoves) || 0) + (target !== source.day && !steps.length && !item.hot ? 1 : 0);
+    const ids = names.map((title) => JSON.stringify([source.kind, source.key, source.day, source.index, current.t, current.time, target, title, time]));
+    const targets = days[target] || [];
+    if (!steps.length && time && targets.some((entry) => entry.time === time && entry.coachId !== ids[0])) {
+      return 'На это время уже есть задача. Выбери другое время или оставь поле пустым.';
+    }
+    if (source.kind === 'event') list.splice(source.index, 1);
+
+    const destination = days[target] = days[target] || [];
+    names.forEach((title, index) => {
+      if (destination.some((entry) => entry.coachId === ids[index])) return;
+      destination.push({
+        t: title, time: steps.length ? '' : time,
+        dur: steps.length && index === names.length - 1 ? Math.max(5, total - stepDuration * index) : stepDuration,
+        done: false, coachId: ids[index], coachMoves: moves
+      });
+    });
+    destination.sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+    if (source.kind === 'event' && !days[source.day].length) delete days[source.day];
+    store.set('events', days);
+    if (!ids.every((id) => (events()[target] || []).some((entry) => entry.coachId === id))) {
+      return 'Расписание не сохранилось. Исходная задача осталась на месте.';
+    }
+    if (source.kind !== 'event' && !item.hot) {
+      list.splice(source.index, 1);
+      store.set(source.key, folder);
+      if (JSON.stringify(store.get(source.key, null)) !== JSON.stringify(folder)) {
+        document.dispatchEvent(new CustomEvent('events'));
+        return 'Новая запись в расписании есть. Не удалось убрать прежнюю задачу — можно повторить перенос.';
+      }
+    }
+    document.dispatchEvent(new CustomEvent('events'));
+    return '';
+  }
+
+  X.daycoach = (widget) => {
+    const budget = h('input', { type: 'number', min: 5, max: 720, step: 5, inputmode: 'numeric', id: 'coach-budget', placeholder: 'Например, 45' });
+    const suggestions = h('div', { class: 'coach-result', 'aria-live': 'polite' });
+    const evening = h('div', { class: 'coach-evening-list' });
+    const status = h('p', { class: 'coach-status', role: 'status' });
+    const sourceDate = h('input', { type: 'date', id: 'coach-source-date', max: iso(), value: iso() });
+    let selectedBudget = 0;
+    let activeEditor = false;
+
+    const showSuggestions = (minutes) => {
+      if (!Number.isInteger(minutes) || minutes < 5 || minutes > 720) {
+        suggestions.textContent = 'Укажи от 5 до 720 минут.';
+        return;
+      }
+      selectedBudget = minutes;
+      const { picks, remaining, next } = coachSuggestion(iso(), minutes);
+      if (!picks.length) {
+        suggestions.textContent = next
+          ? 'Целиком в это время ничего не помещается. «' + coachTitle(next.t) + '» занимает ' + fmtMin(coachDuration(next)) + '. Её можно разбить на шаги ниже.'
+          : 'На сегодня нет незакрытых задач для подборки. Добавь дело в расписание, и оно появится здесь.';
+        return;
+      }
+      suggestions.replaceChildren(
+        h('p', { class: 'coach-total' }, fmtMin(minutes - remaining) + ' из ' + fmtMin(minutes)
+          + (remaining ? ' · в запасе ' + fmtMin(remaining) : '')),
+        h('ol', {}, picks.map((item) => h('li', {},
+          h('span', {}, coachTitle(item.t)),
+          h('small', {}, (item.time ? item.time + ' · ' : '') + (item.hot ? 'Срок ' + coachDateLabel(item.due) + ' · ' : '')
+            + (coachEstimated(item) ? 'около ' : '') + fmtMin(coachDuration(item)))))));
+    };
+
+    const edit = (item, split, panel) => {
+      activeEditor = true;
+      const today = iso();
+      const source = sourceDate.value;
+      const earliest = split || item.hot ? today : (source < today ? today : addDays(source, 1));
+      const target = h('input', { type: 'date', required: true, min: earliest,
+        value: split ? (source >= today ? source : today) : addDays(today, 1), 'aria-label': 'Дата задачи' });
+      const time = split ? null : h('input', { type: 'time', value: item.time || '', 'aria-label': 'Время начала' });
+      const stepsInput = split ? h('textarea', { rows: 4, 'aria-label': 'Шаги задачи', placeholder: 'Каждый шаг с новой строки', required: true }) : null;
+      const error = h('p', { class: 'coach-error', role: 'alert' });
+      panel.replaceChildren(h('form', { class: 'coach-editor', onsubmit: (event) => {
+        event.preventDefault();
+        const steps = stepsInput ? stepsInput.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : [];
+        if (split && (steps.length < 2 || steps.length > 8 || new Set(steps).size !== steps.length)) {
+          error.textContent = 'Впиши от 2 до 8 разных шагов, по одному на строке.';
+          return;
+        }
+        if (!target.value || target.value < earliest || (time?.value && time.value < '06:00')) {
+          error.textContent = 'Проверь дату. Расписание по часам начинается в 06:00.';
+          return;
+        }
+        const message = commitCoachChange(item, target.value, time?.value || '', steps);
+        if (message) { error.textContent = message; return; }
+        activeEditor = false;
+        status.textContent = split ? 'Шаги добавлены на ' + coachDateLabel(target.value) + '.'
+          : (item.hot ? 'Подготовка запланирована на ' : 'Задача перенесена на ') + coachDateLabel(target.value)
+            + (time?.value ? ' в ' + time.value : '') + '.';
+        renderEvening();
+        if (selectedBudget) showSuggestions(selectedBudget);
+      }},
+      stepsInput,
+      h('div', { class: 'coach-controls' },
+        h('label', {}, 'На дату', target),
+        time ? h('label', {}, 'Время по желанию', time) : null),
+      item.hot ? h('small', {}, 'Дедлайн остаётся на ' + coachDateLabel(item.due) + '.') : null,
+      error,
+      h('div', { class: 'coach-controls' },
+        h('button', { type: 'submit', class: 'btn' }, split ? 'Сохранить шаги' : item.hot ? 'Запланировать' : 'Перенести задачу'),
+        h('button', { type: 'button', class: 'btn-ghost', onclick: () => { activeEditor = false; renderEvening(); } }, 'Отмена'))));
+      (stepsInput || target).focus();
+    };
+
+    function renderEvening() {
+      const date = sourceDate.value;
+      const items = date ? coachTasks(date) : [];
+      evening.replaceChildren(items.length ? h('ul', { class: 'coach-tasks' }, items.map((item) => {
+        const panel = h('div', {});
+        return h('li', {},
+          h('strong', {}, coachTitle(item.t)),
+          h('small', {}, item.hot ? 'Дедлайн · ' + coachDateLabel(item.due) : item.time ? 'Расписание · ' + item.time : item.tag),
+          item.coach.record.coachMoves >= 3 ? h('small', {}, 'Переносилась трижды или больше. Попробуй выделить первый шаг.') : null,
+          h('div', { class: 'coach-controls' },
+            h('button', { class: 'btn-ghost', onclick: () => edit(item, false, panel) }, item.hot ? 'Запланировать подготовку' : 'Перенести'),
+            h('button', { class: 'btn-ghost', onclick: () => edit(item, true, panel) }, 'Разбить на шаги')),
+          panel);
+      })) : h('p', { class: 'muted' }, 'За этот день открытых задач для переноса нет.'));
+    }
+
+    sourceDate.addEventListener('change', () => { activeEditor = false; status.textContent = ''; renderEvening(); });
+    document.addEventListener('store-change', () => {
+      if (selectedBudget) showSuggestions(selectedBudget);
+      if (!activeEditor) renderEvening();
+    });
+    renderEvening();
+    const result = card(widget,
+      h('section', { class: 'coach-part', 'aria-labelledby': 'coach-morning' },
+        h('h4', { id: 'coach-morning' }, 'Утром · сколько у тебя времени?'),
+        h('div', { class: 'coach-controls' }, [30, 60, 90, 120, 180].map((minutes) => h('button', {
+          class: 'btn-ghost', onclick: () => { budget.value = minutes; showSuggestions(minutes); }
+        }, fmtMin(minutes)))),
+        h('form', { class: 'coach-controls coach-budget', onsubmit: (event) => { event.preventDefault(); showSuggestions(Number(budget.value)); } },
+          h('label', { for: 'coach-budget' }, 'Своё время в минутах'), budget,
+          h('button', { type: 'submit', class: 'btn' }, 'Что я успею?')),
+        suggestions),
+      h('section', { class: 'coach-part', 'aria-labelledby': 'coach-evening' },
+        h('h4', { id: 'coach-evening' }, 'Вечером · что осталось?'),
+        h('label', { class: 'coach-date', for: 'coach-source-date' }, 'Задачи за день', sourceDate),
+        status, evening));
+    result.id = 'daycoach';
+    return result;
+  };
+
 
   // «Сегодня»: приветствие, кольцо прогресса и квесты.
   X.today = (w) => {

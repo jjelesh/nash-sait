@@ -1569,3 +1569,37 @@ html.wilt.spread-page::before, html.wilt body.spread-page { background-blend-mod
 @media (max-width: 360px) {
   .site-brand-content { transform: scale(.56); }
 }
+
+/* Утренний выбор времени и вечерний перенос задач */
+.card-daycoach { scroll-margin-top: 16px; }
+.coach-part + .coach-part { margin-top: 20px; padding-top: 17px; border-top: 1px solid #ad7d574d; }
+.coach-part h4 { margin: 0 0 10px; font-size: 1.16rem; color: var(--wine); }
+.coach-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 7px; }
+.coach-controls .btn, .coach-controls .btn-ghost { margin: 0; }
+.coach-budget { align-items: center; margin-top: 10px; }
+.coach-budget label, .coach-date, .coach-editor label { font-weight: 600; }
+.coach-date, .coach-editor label { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.card-daycoach input, .card-daycoach textarea {
+  max-width: 100%; min-width: 0; padding: 8px; border: 1px solid #ac778b;
+  border-radius: 9px; color: #431e30; background: #fff9fa; font: inherit;
+}
+.coach-budget input { flex: 0 1 98px; width: 98px; }
+.coach-result:empty, .coach-status:empty, .coach-error:empty { display: none; }
+.coach-result { margin-top: 12px; padding: 10px 12px; background: #f7dce878; border-radius: 11px; }
+.coach-total { margin: 0 0 5px; font-weight: 700; }
+.coach-result ol { margin: 0; padding-left: 1.15rem; }
+.coach-result li + li { margin-top: 6px; }
+.coach-result small, .coach-tasks small { display: block; color: #683647; }
+.coach-tasks { list-style: none; margin: 10px 0 0; padding: 0; }
+.coach-tasks > li { padding: 10px 0; border-top: 1px solid #ad7d5745; }
+.coach-tasks > li:first-child { border-top: 0; }
+.coach-tasks strong { overflow-wrap: anywhere; }
+.coach-tasks .coach-controls { margin-top: 7px; }
+.coach-editor { margin-top: 8px; padding: 9px; border: 1px solid #bf8d9d; border-radius: 11px; background: #fff4f7; }
+.coach-editor textarea { width: 100%; min-height: 85px; resize: vertical; }
+.coach-error { color: #902942; margin: 6px 0; }
+.coach-status { color: #5b3545; font-weight: 700; }
+@media (max-width: 540px) {
+  .coach-budget label { flex-basis: 100%; }
+  .coach-controls button { min-height: 36px; }
+}
