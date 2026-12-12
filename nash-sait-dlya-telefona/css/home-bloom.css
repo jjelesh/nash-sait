@@ -1,0 +1,282 @@
+/* Розовое стекло и лепестки на главной */
+.home {
+  --bloom-wine: #66223d;
+  --bloom-gold: #b98a60;
+  --dock-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.bloom-main { display: none; }
+
+.site-brand-title {
+  fill: #8e3b57;
+  font: 400 116px var(--script);
+  letter-spacing: 1px;
+  stroke: #ffe8dc;
+  stroke-width: 1.4px;
+  paint-order: stroke;
+  animation: bloom-ink-in 1.2s ease-out both;
+}
+
+.bloom-dock {
+  position: fixed;
+  z-index: 8;
+  inset: auto auto var(--dock-bottom) 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(386px, calc(100% - 24px));
+  padding: 5px;
+  border: 1px solid #d5ab7d;
+  border-radius: 24px;
+  background: linear-gradient(130deg, #fff5ec, #f8d6e5 70%, #f5ddee);
+  box-shadow: 0 8px 26px #67264136, inset 0 1px #fffafa;
+}
+
+.dock-action {
+  min-height: 46px;
+  display: grid;
+  grid-template-columns: auto auto;
+  place-content: center;
+  align-items: center;
+  gap: .32rem;
+  padding: 4px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--bloom-wine);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .2s, color .2s, transform .2s;
+}
+
+.dock-action span { font-size: 21px; line-height: 1; }
+.dock-action.bloom-add { background: #f0bdd3; }
+.dock-action:is(:hover, :focus-visible, [aria-expanded="true"]) { background: #903e61; color: #fff7f2; }
+.dock-action:active { transform: scale(.96); }
+.dock-action:focus-visible,
+.bloom-petal:focus-visible { outline: 2px solid #7e2e54; outline-offset: 3px; }
+
+.home .home-bar.home-menu {
+  z-index: 9;
+  width: min(386px, calc(100% - 24px));
+  inset: auto auto calc(var(--dock-bottom) + 68px) 50%;
+  transform: translateX(-50%);
+  max-height: calc(100dvh - var(--dock-bottom) - 91px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  gap: 7px;
+  padding: 11px;
+  border: 1px solid #d5ab7d;
+  border-radius: 22px;
+  background: #fff0f5;
+  box-shadow: 0 12px 35px #53193247, inset 0 1px white;
+  animation: bloom-menu-in .24s ease-out both;
+}
+
+.home-menu .pill {
+  min-height: 43px;
+  margin: 0;
+  white-space: normal;
+  line-height: 1.08;
+  border: 1px solid #ddbdbe;
+  border-radius: 14px;
+  color: var(--bloom-wine);
+  background: #fff8f4;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 700;
+}
+.home-menu :is(.pill-main, .sos-pill) { grid-column: auto; }
+.home-menu .pill:hover, .home-menu .pill:focus-visible { background: #903e61; color: #fff7f2; }
+.home-menu .menu-sep { opacity: .43; }
+
+@keyframes bloom-menu-in {
+  from { opacity: 0; transform: translate(-50%, 7px); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+
+@keyframes bloom-ink-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .home { position: relative; min-height: 100dvh; height: auto; overflow-x: clip; background: #f8dbe5; }
+  .home .stage { position: absolute; inset: 0 0 auto; height: clamp(264px, 42svh, 370px); }
+  .home .stage .petal-hit,
+  .home .stage .site-brand,
+  .home .stage #sparkles { display: none; }
+  .home .bloom-main {
+    position: relative;
+    z-index: 2;
+    display: block;
+    padding: 0 clamp(12px, 4vw, 35px) calc(var(--dock-bottom) + 67px);
+  }
+  .home .home-greet {
+    position: relative;
+    inset: auto;
+    transform: none;
+    z-index: 3;
+    width: min(92%, 475px);
+    max-width: none;
+    margin: max(11px, env(safe-area-inset-top)) auto 0;
+    padding: 7px 12px;
+    display: block;
+    border-radius: 18px;
+    text-align: center;
+    animation: bloom-ink-in .5s both;
+  }
+  .home .hg-add { display: none; }
+
+  .bloom-title {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-content: center;
+    gap: 0;
+    min-height: clamp(168px, 25svh, 242px);
+    margin-inline: calc(clamp(12px, 4vw, 35px) * -1);
+    padding: 17px 18px 26px;
+    text-align: center;
+  }
+  .bloom-title::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, #fff0efc9, #ffe8ed80 40%, transparent 72%),
+      linear-gradient(0deg, #f8dbe5 4%, transparent 38%);
+  }
+  .bloom-title h1 {
+    margin: 0;
+    color: #772943;
+    font: 400 clamp(56px, 17vw, 104px)/.98 var(--script);
+    text-shadow: 0 1px #fff4f0, 0 0 16px #fff3ec;
+    animation: bloom-ink-in .75s ease-out both;
+  }
+  .bloom-stars {
+    color: #985167;
+    font-size: 16px;
+    line-height: 1.4;
+    text-shadow: 0 0 10px #fff;
+    animation: bloom-stars 4s ease-in-out infinite;
+  }
+  .bloom-title h1::after {
+    content: "";
+    display: block;
+    width: 72%;
+    height: 1px;
+    margin: 9px auto 0;
+    background: linear-gradient(90deg, transparent, #b27b68, transparent);
+  }
+
+  .home .petal-list {
+    display: grid;
+    width: min(100%, 574px);
+    margin: -4px auto 0;
+    padding: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px 9px;
+  }
+  .home .petal-list .bloom-petal {
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 1px;
+    min-width: 0;
+    min-height: 103px;
+    padding: 8px 5px 10px;
+    overflow: hidden;
+    border: 1px solid #c39582;
+    border-radius: 72% 29% 56% 40% / 50% 35% 64% 49%;
+    background:
+      radial-gradient(ellipse at 24% 14%, #fff8ef 2%, transparent 48%),
+      linear-gradient(154deg, #ffece9 18%, #f7cbdc 68%, #e8adc6);
+    box-shadow: inset 0 0 0 3px #fff3f078, 0 5px 9px #94355920;
+    color: var(--bloom-wine);
+    animation: bloom-petal-in .52s ease-out both;
+    animation-delay: calc(var(--petal-order) * 32ms);
+    transition: filter .2s, transform .2s;
+  }
+  .home .petal-list .bloom-petal:nth-child(even) {
+    border-radius: 29% 72% 40% 56% / 35% 50% 49% 64%;
+  }
+  .bloom-petal::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 38%;
+    height: 190%;
+    top: -50%;
+    left: -40%;
+    background: linear-gradient(90deg, transparent, #fff9f5a6, transparent);
+    transform: rotate(26deg);
+    pointer-events: none;
+    animation: bloom-glint 6s ease-in-out infinite;
+    animation-delay: calc(var(--petal-order) * .27s + 1s);
+  }
+  .home .petal-list .bloom-petal:is(:hover, :focus-visible) { filter: brightness(1.05); }
+  .home .petal-list .bloom-petal:active { transform: scale(.97); }
+  .petal-symbol {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid #c69976;
+    background: #fff5ee;
+    color: #8a4060;
+    font: 700 14px/1 var(--serif);
+  }
+  .home .petal-list .bloom-petal b {
+    color: #722940;
+    font: 400 clamp(22px, 6.7vw, 34px)/1.07 var(--script);
+  }
+  .home .petal-list .bloom-petal small {
+    color: #6a3148;
+    font: 600 clamp(11px, 3.2vw, 14px)/1.05 var(--serif);
+    opacity: 1;
+  }
+
+  .bloom-garden {
+    width: min(100%, 574px);
+    aspect-ratio: 2.45;
+    margin: 17px auto 0;
+    border-radius: 28px 28px 19px 19px;
+    border: 1px solid #cc9f86;
+    background: #c97792 url("../assets/bloom-garden.jpg") center 52% / cover no-repeat;
+    box-shadow: inset 0 0 0 2px #ffdace65, 0 7px 20px #85344b20;
+  }
+  .home .watcher { bottom: calc(var(--dock-bottom) + 62px); left: 8px; }
+  .home.bloom-menu-open .watcher { visibility: hidden; }
+}
+
+@keyframes bloom-petal-in {
+  from { transform: translateY(7px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes bloom-stars {
+  0%, 100% { opacity: .58; transform: translateY(1px); }
+  50% { opacity: 1; transform: translateY(-2px); }
+}
+@keyframes bloom-glint {
+  0%, 68% { translate: 0; opacity: 0; }
+  74% { opacity: .78; }
+  87%, 100% { translate: 390%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bloom-title h1, .site-brand-title, .bloom-stars,
+  .home .petal-list .bloom-petal, .bloom-petal::before, .home .home-bar.home-menu {
+    animation: none;
+    transition: none;
+  }
+  .dock-action { transition: none; }
+}
+
+html.wilt .home .petal-list,
+html.wilt-hard .home .petal-list { filter: none; }
