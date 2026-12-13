@@ -219,45 +219,67 @@
   .home .hg-more summary { margin: 0; width: max-content; color: var(--home-muted); text-align: left; }
   .home .petal-list {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    margin: 0 12px;
-    padding: 0 12px;
-    background: #fff9f5;
-    border: 1px solid #d6a8ad90;
-    border-radius: 17px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 8px;
+    margin: 0 11px;
+    padding: 3px 0 5px;
   }
+  html.wilt .home .petal-list, html.wilt-hard .home .petal-list { filter: none; }
+
   .home .petal-list a {
+    --petal-tip: #e994ae;
+    --petal-center: #f9cbda;
+    --petal-light: #fff3ec;
+    --petal-direction: -1;
+    isolation: isolate;
+    position: relative;
     display: grid;
-    grid-template-columns: 31px minmax(0, 1fr) auto;
-    gap: 10px;
-    align-items: center;
-    min-height: 49px;
-    padding: 6px 2px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 89px;
+    padding: 10px 11px 11px;
     background: transparent;
     border: 0;
-    border-bottom: 1px solid #d6a8ad66;
-    border-radius: 0;
+    border-radius: 22px;
     box-shadow: none;
+    color: #56233a;
+    text-align: center;
     font-style: normal;
-    text-align: left;
+    text-decoration: none;
+    transition: transform .18s ease;
   }
-  .home .petal-list a:last-child { border-bottom-color: transparent; }
-  .home .petal-list a::after { content: "›"; font: 600 24px / 1 var(--serif); color: #975e71; }
-  .home .petal-list a:hover { background: #f3dfe855; }
+  .home .petal-list a:nth-child(even) { --petal-direction: 1; }
+  .home .petal-list a:nth-child(4n + 2), .home .petal-list a:nth-child(4n + 3) {
+    --petal-tip: #eaa79f;
+    --petal-center: #f8d3c9;
+    --petal-light: #fff4e8;
+  }
+  .home .petal-list a::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 3px 1px;
+    border: 1px solid #a9507075;
+    border-radius: 74% 5% 74% 27% / 77% 12% 72% 29%;
+    transform: scaleX(var(--petal-direction)) rotate(-5deg);
+    background:
+      repeating-conic-gradient(from 183deg at 96% 8%, transparent 0deg 7deg, #aa53701a 7deg 7.7deg, transparent 7.7deg 16deg),
+      radial-gradient(ellipse at 29% 42%, var(--petal-light) 0%, var(--petal-center) 53%, transparent 78%),
+      linear-gradient(147deg, var(--petal-center) 8%, var(--petal-light) 25%, var(--petal-tip) 78%, #c77b98 100%);
+    box-shadow: inset 1px 3px 5px #fff4eea0, inset -4px -4px 10px #9f476326, 0 4px 6px #7f315626;
+    pointer-events: none;
+  }
+  .home .petal-list a:hover, .home .petal-list a:focus-visible { transform: translateY(-2px); }
+  .home .petal-list a:active { transform: scale(.97); }
   .compact-petal-icon {
-    display: grid;
-    place-items: center;
-    width: 31px;
-    height: 31px;
-    border-radius: 9px;
-    color: #743b55;
-    background: #f1e0e5;
-    font: 600 16px / 1 var(--serif);
+    color: #7d3b55;
+    font: 700 16px / 1 var(--serif);
   }
   .home .petal-list a b, .home .petal-list a small { display: block; overflow-wrap: anywhere; }
-  .home .petal-list a b { color: var(--home-plum); font: 700 20px / 1.04 var(--serif); }
-  .home .petal-list a small { color: var(--home-muted); opacity: 1; font: 600 13px / 1.09 var(--serif); margin-top: 2px; }
+  .home .petal-list a b { color: #56233a; font: 700 clamp(16px, 5vw, 23px) / 1.02 var(--serif); }
+  .home .petal-list a small { margin-top: 2px; color: #713e51; opacity: 1; font: 600 12px / 1.1 var(--serif); }
   .home .watcher { bottom: max(14px, env(safe-area-inset-bottom)); }
   .home .home-bar.home-menu {
     border-radius: 23px 23px 0 0;
@@ -267,10 +289,11 @@
   }
 }
 @media (min-width: 520px) and (max-width: 840px), (min-width: 520px) and (max-aspect-ratio: 1/1) {
-  .home .petal-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
-  .home .petal-list a:nth-last-child(-n+2) { border-bottom-color: transparent; }
+  .home .petal-list { gap: 11px 17px; margin-inline: 16px; }
+  .home .petal-list a { min-height: 107px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .home .petal-list a { transition: none; }
   .home .site-brand-title, .brand-stars text, .compact-spark, .compact-brand h1,
   .compact-brand h1::after, .home .home-bar.home-menu { animation: none; }
 }
