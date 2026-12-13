@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Great+Vibes&family=Marck+Script&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261212-daycoach">
-  <link rel="stylesheet" href="css/home-compact.css?v=2">
+  <link rel="stylesheet" href="css/home-compact.css?v=3">
 </head>
 <body class="home">
   <svg class="stage" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-label="Цветок с разделами">
@@ -58,24 +58,23 @@
     </g>
   </svg>
 
-  <aside class="home-greet">
-    <a class="hg-main" href="section.html?s=plan">
-      <span class="hg-hello" id="hgHello">Добрый день</span>
-      <span class="hg-stats" id="hgStats"></span>
-    </a>
-    <button class="hg-add" onclick="day.openWatch()">＋ задача на сегодня</button>
-    <details class="hg-more">
-      <summary id="todaySummary">дела на сегодня</summary>
-      <ul id="todayList"></ul>
-    </details>
-  </aside>
-
   <main class="compact-home">
     <div class="compact-brand">
       <span class="compact-spark compact-spark-left" aria-hidden="true">✧</span>
       <h1>няш-план</h1>
       <span class="compact-spark compact-spark-right" aria-hidden="true">✦</span>
     </div>
+    <aside class="home-greet">
+      <a class="hg-main" href="section.html?s=plan">
+        <span class="hg-hello" id="hgHello">Добрый день</span>
+        <span class="hg-stats" id="hgStats"></span>
+      </a>
+      <button class="hg-add" onclick="day.openWatch()">＋ задача на сегодня</button>
+      <details class="hg-more">
+        <summary id="todaySummary">дела на сегодня</summary>
+        <ul id="todayList"></ul>
+      </details>
+    </aside>
     <nav class="petal-list" id="petalList" aria-label="Разделы няш-плана"></nav>
   </main>
 
