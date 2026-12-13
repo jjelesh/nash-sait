@@ -949,62 +949,72 @@
     const promise = n >= 3 && !preview ? 'я больше не пропускаю' : '';
     const wrap = h('div', { class: 'scold-wrap reaction-scold reaction-' + level + (preview ? '' : ' blocking') });
     const close = () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 350); };
-    const input = promise ? h('input', { type: 'text', class: 'search', 'aria-label': 'Обещание', placeholder: 'напиши: ' + promise, autocomplete: 'off' }) : null;
+    const input = promise ? h('input', { type: 'text', class: 'search', 'aria-label': 'Обещание', placeholder: 'Твоё обещание', autocomplete: 'off' }) : null;
     const goToPlan = () => {
       postponedScoldDay = iso();
       try { sessionStorage.setItem(SCOLD_PAUSE_KEY, postponedScoldDay); } catch (e) {}
       close();
     };
-    const heading = h('h2', { class: 'scold-kicker', id: 'reaction-scold-title', tabindex: '-1' }, scene.title);
     const label = n + ' ' + plural(n, 'день', 'дня', 'дней') + ' подряд с незакрытым планом';
-    const body = h('div', { class: 'scold-body' },
-      h('p', { class: 'reaction-count' }, preview ? 'Предпросмотр · ' + label : label),
-      heading,
-      ...lines.map(([who, line]) => {
-        const row = h('div', { class: 'scold-line' });
-        row.innerHTML = D.portrait(who, level === 'mild' ? 'smug' : 'angry');
-        row.append(h('div', {}, h('b', {}, D.WHO[who].name), h('p', {}, line)));
-        return row;
-      }),
-      left.length ? h('div', { class: 'scold-pen' }, h('b', {}, 'Не сделано вчера'),
-        h('ul', {}, left.slice(0, 8).map((i) => h('li', {}, '✗ ' + i.t.replace(/ · \d+\/\d+$/, ''))))) : null,
-      !preview ? h('div', { class: 'scold-pen debt' }, h('b', {}, 'Долг на сегодня (' + nPen + ')'),
-        h('ul', {}, pens.map((p) => h('li', {}, '⚔ ' + p)))) : null,
-      input ? h('p', {}, 'Чтобы принять долг, напиши «' + promise + '».') : null,
-      input,
-      preview ? h('button', { class: 'btn', onclick: close }, 'Закрыть')
-        : h('div', { class: 'scold-btns' },
-          h('button', { class: 'btn', onclick: () => {
-            if (input && input.value.trim().toLowerCase().replace(/ё/g, 'е') !== promise) {
-              input.classList.add('shake');
-              setTimeout(() => input.classList.remove('shake'), 500);
-              input.focus();
-              return;
-            }
-            const today = iso();
-            if (store.get('scold:accepted:' + today, false)) return;
-            left.filter((i) => !i.must).forEach((i) => addEvent(today, i.t, i.time || '', i.dur || 60));
-            pens.forEach((p) => addEvent(today, '⚔ Долг: ' + p, '', 40));
-            store.set('scold:accepted:' + today, true);
-            close();
-            applyWilt();
-            setTimeout(() => D.toast(['kassian', 'Долг в плане. Начни с одного пункта. Следующая реплика — за тобой.'], 9000, 'smug'), 400);
-          } }, 'Принимаю долг'),
-          h('button', { class: 'btn-ghost', onclick: goToPlan }, 'К плану'),
-          h('button', { class: 'btn-ghost', onclick: remindersIcs }, '📅 Напоминания в календарь iPhone')));
-    const cast = h('div', { class: 'reaction-cast', 'aria-hidden': 'true' });
+    const list = (title, items, className) => h('section', { class: 'reaction-note ' + className },
+      h('div', { class: 'reaction-note-head' }, h('h3', {}, title), h('span', {}, String(items.length))),
+      h('ul', {}, items.map((item) => h('li', {}, item))));
+    const voices = h('div', { class: 'reaction-voices' }, lines.map(([who, line]) => {
+      const row = h('div', { class: 'scold-line' });
+      row.innerHTML = D.portrait(who, level === 'mild' ? 'smug' : 'angry');
+      row.append(h('div', {}, h('b', {}, D.WHO[who].name), h('p', {}, line)));
+      return row;
+    }));
+    const accept = () => {
+      if (input && input.value.trim().toLowerCase().replace(/ё/g, 'е') !== promise) {
+        input.classList.add('shake');
+        setTimeout(() => input.classList.remove('shake'), 500);
+        input.focus();
+        return;
+      }
+      const today = iso();
+      if (store.get('scold:accepted:' + today, false)) return;
+      left.filter((i) => !i.must).forEach((i) => addEvent(today, i.t, i.time || '', i.dur || 60));
+      pens.forEach((p) => addEvent(today, '⚔ Долг: ' + p, '', 40));
+      store.set('scold:accepted:' + today, true);
+      close();
+      applyWilt();
+      setTimeout(() => D.toast(['kassian', 'Долг в плане. Начни с одного пункта. Следующая реплика — за тобой.'], 9000, 'smug'), 400);
+    };
     const mood = level === 'mild' ? 'smug' : 'angry';
-    for (const hero of ['lelouch', 'joshua']) {
-      cast.append(h('img', { src: 'assets/heroes/' + hero + '-cut-' + mood + '.png', alt: '',
-        onerror: function () { this.remove(); } }));
-    }
-    wrap.append(h('div', { class: 'scold reaction-panel', role: 'dialog', 'aria-modal': 'true',
-      'aria-labelledby': 'reaction-scold-title' }, cast, body));
+    const stage = h('div', { class: 'reaction-stage' },
+      h('div', { class: 'reaction-stage-arch', 'aria-hidden': 'true' }),
+      h('div', { class: 'reaction-stage-light', 'aria-hidden': 'true' }),
+      h('img', { class: 'reaction-actor reaction-lelouch', src: 'assets/heroes/lelouch-cut-' + mood + '.png',
+        alt: 'Лелуш в тёмном наряде с золотой отделкой' }),
+      h('img', { class: 'reaction-actor reaction-joshua', src: 'assets/heroes/joshua-cut-' + mood + '.png',
+        alt: 'Джошуа в чёрном костюме с серебряными цепочками' }),
+      h('div', { class: 'reaction-stage-petals', 'aria-hidden': 'true' },
+        Array.from({ length: 6 }, () => h('i', {}))));
+    const dialog = h('div', { class: 'scold reaction-panel reaction-letter', role: 'dialog', 'aria-modal': 'true',
+      'aria-labelledby': 'reaction-scold-title', tabindex: '-1' },
+      h('header', { class: 'reaction-letter-head' },
+        h('p', { class: 'reaction-count' }, preview ? 'Предпросмотр · ' + label : label),
+        h('h2', { class: 'scold-kicker', id: 'reaction-scold-title' }, scene.title)),
+      h('div', { class: 'reaction-letter-body' },
+        h('div', { class: 'reaction-editorial' }, stage,
+          h('div', { class: 'reaction-detail' }, voices,
+            !preview ? h('div', { class: 'reaction-lists' },
+              left.length ? list('Не сделано вчера', left.map((i) => i.t.replace(/ · \d+\/\d+$/, '')), 'reaction-missed') : null,
+              list('Долг на сегодня', pens, 'reaction-debt')) : null))),
+      h('footer', { class: 'reaction-letter-foot' },
+        input ? h('label', { class: 'reaction-promise' }, 'Чтобы принять долг, напиши «' + promise + '».', input) : null,
+        preview ? h('button', { type: 'button', class: 'btn', onclick: close }, 'Закрыть')
+          : h('div', { class: 'scold-btns reaction-actions' },
+            h('button', { type: 'button', class: 'btn-ghost', onclick: goToPlan }, 'К плану'),
+            h('button', { type: 'button', class: 'btn', onclick: accept }, 'Принять долг'),
+            h('button', { type: 'button', class: 'btn-ghost reaction-reminders', onclick: remindersIcs }, 'Напоминания для iPhone'))));
+    wrap.append(dialog);
     wrap.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') (preview ? close : goToPlan)();
     });
     document.body.append(wrap);
-    heading.focus({ preventScroll: true });
+    dialog.focus({ preventScroll: true });
   }
 
   // Долг: несделанные пункты «⚔ Долг» на сегодня.
