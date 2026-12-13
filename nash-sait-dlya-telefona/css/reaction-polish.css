@@ -1,0 +1,126 @@
+/* Свет на названии и оформление незакрытых дел. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.fx-off) .home .site-brand-title {
+    animation: site-brand-in 1.15s ease-out both, brand-champagne 9s 1.3s ease-in-out infinite;
+  }
+
+  html:not(.fx-off) .home .compact-brand h1 {
+    animation: compact-champagne 9s 1.3s ease-in-out infinite;
+  }
+}
+
+@keyframes brand-champagne {
+  0%, 64%, 88%, 100% { filter: drop-shadow(0 1px 2px #fff1dc70); }
+  76% { filter: drop-shadow(0 0 7px #ffe2aa) drop-shadow(0 1px 2px #fff1dc90); }
+}
+
+@keyframes compact-champagne {
+  0%, 64%, 88%, 100% { text-shadow: 0 2px 14px #432031, 0 1px 3px #351424; }
+  76% { text-shadow: 0 2px 14px #432031, 0 1px 3px #351424, 0 0 12px #ffd0a4b8; }
+}
+
+.reaction-scold,
+.reaction-scold.blocking,
+.reaction-scold.reaction-severe {
+  background: radial-gradient(ellipse at 48% 28%, #704052b8, #311b2bec 76%);
+}
+
+.reaction-scold .reaction-panel {
+  background: linear-gradient(145deg, #fff8f1 0%, #fff1f4 58%, #ffe6ee 100%);
+  color: #522b3b;
+  border: 1px solid #d5ad86;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 3px #ffffff90, 0 18px 56px #24111b66;
+}
+
+.reaction-scold .reaction-cast {
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 43%, #ffe6d8 10%, #f5c2d389 51%, #edc0d030 77%);
+}
+
+.reaction-panel .reaction-count {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 10px;
+  padding: 4px 11px;
+  border: 1px solid #ddb59d;
+  border-radius: 999px;
+  background: #fff8ee;
+  color: #763950;
+  text-wrap: balance;
+}
+
+.reaction-panel .scold-kicker { color: #833a54; }
+.reaction-panel .scold-line {
+  align-items: flex-start;
+  padding: 9px;
+  border: 1px solid #e8becb;
+  border-radius: 15px;
+  background: #fff9f6ad;
+}
+.reaction-panel .scold-line b { color: #823a55; }
+
+.reaction-panel .scold-pen {
+  padding: 10px 12px;
+  border: 1px solid #e1b8c5;
+  background: #fff8fb;
+}
+
+.reaction-panel .scold-pen.debt {
+  border-color: #dbb58f;
+  background: #fff6eb;
+}
+
+.reaction-panel .scold-pen > b {
+  display: block;
+  padding-bottom: 5px;
+  color: #76364e;
+}
+.reaction-panel .scold-pen ul { display: grid; gap: 5px; padding: 0; margin: 0; }
+.reaction-panel .scold-pen li {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #f8e6ede8;
+  overflow-wrap: anywhere;
+}
+.reaction-panel .scold-pen.debt li { background: #f9eddc; }
+.reaction-panel .btn-ghost { color: #793b54; border-color: #d3a6b6; }
+.reaction-panel .btn-ghost:hover,
+.reaction-panel .btn-ghost:focus-visible { color: #532236; background: #f7dce7; }
+
+.today .quests li:not(.done),
+.watch-panel .quests li:not(.done) {
+  margin: 3px 0;
+  padding: 5px 8px;
+  min-height: 34px;
+  border: 1px solid #ecd2d9;
+  border-radius: 11px;
+  background: #fff9f6b8;
+}
+
+.today .quests li.hot:not(.done),
+.watch-panel .quests li.hot:not(.done) {
+  border-color: #dbb58f;
+  background: #fff5e8;
+}
+
+.today .quests label,
+.watch-panel .quests label { min-width: 0; overflow-wrap: anywhere; }
+
+.dv-chip:not(.done) {
+  border-color: #d9b2c1;
+  background: #fff0f4;
+  color: #672d46;
+}
+
+.dv-chip.hot:not(.done) {
+  border-color: #dbb58f;
+  background: #fff5e8;
+  color: #753b43;
+}
+
+@media (max-width: 650px) {
+  .reaction-panel .reaction-count { font-size: .82rem; }
+  .reaction-panel .scold-line { margin-bottom: 8px; }
+  .reaction-panel .scold-pen { margin-bottom: 8px; }
+}
