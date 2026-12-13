@@ -7,7 +7,7 @@
 }
 
 .compact-home { display: contents; }
-.compact-brand { display: none; }
+.compact-brand, .compact-scene { display: none; }
 .home .site-brand-title {
   fill: url(#brandInk);
   stroke: #ffe2cc;
@@ -134,29 +134,42 @@
   .compact-home {
     display: block;
     position: relative;
+    isolation: isolate;
+    overflow: clip;
     width: min(660px, 100%);
     margin-inline: auto;
     padding: 0 0 calc(82px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(ellipse at 2% 94%, #d99ab439, transparent 43%),
+      radial-gradient(ellipse at 97% 89%, #e5aabc66, transparent 45%),
+      #efd2df;
+  }
+  .compact-scene {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    width: 100%;
+    height: auto;
+    mask-image: linear-gradient(#000 88%, transparent);
+    pointer-events: none;
+    user-select: none;
   }
   .compact-brand {
     display: grid;
     place-items: end center;
     position: relative;
-    isolation: isolate;
-    min-height: clamp(225px, 33svh, 325px);
-    padding: calc(20px + env(safe-area-inset-top)) 12px 25px;
-    background:
-      linear-gradient(180deg, #43233818 5%, #43233700 35%, #41192b80 67%, #3b1928e8 100%),
-      #9b5366 url("../assets/compact-home-hero.jpg") center 39% / cover no-repeat;
+    min-height: clamp(350px, 122vw, 780px);
+    padding: calc(20px + env(safe-area-inset-top)) 12px 12px;
   }
   .compact-brand h1 {
     position: relative;
     margin: 0;
-    color: #fff3e5;
-    font: italic 600 clamp(56px, 16vw, 88px) / .86 var(--serif);
+    color: #692641;
+    font: 400 clamp(36px, 12.2vw, 65px) / 1 "Yeseva One", var(--serif);
     white-space: nowrap;
-    letter-spacing: -.035em;
-    text-shadow: 0 2px 14px #432031, 0 1px 3px #351424;
+    letter-spacing: -.025em;
+    text-shadow: 0 1px 3px #fff3ec, 0 1px 15px #fff1e0;
   }
   .compact-brand h1::after {
     content: "";
@@ -173,8 +186,8 @@
     57% { background-position: 0 0; opacity: 1; }
   }
   .compact-spark { position: absolute; color: #f9d5a4; animation: home-gem 7s ease-in-out infinite; }
-  .compact-spark-left { left: 12%; bottom: 23%; font-size: 19px; }
-  .compact-spark-right { right: 12%; bottom: 29%; font-size: 15px; animation-delay: -2.6s; }
+  .compact-spark-left { left: 8%; bottom: 27px; font-size: 19px; }
+  .compact-spark-right { right: 8%; bottom: 41px; font-size: 15px; animation-delay: -2.6s; }
   .home .home-greet {
     position: relative;
     top: auto;
@@ -227,9 +240,9 @@
   html.wilt .home .petal-list, html.wilt-hard .home .petal-list { filter: none; }
 
   .home .petal-list a {
-    --petal-tip: #e994ae;
-    --petal-center: #f9cbda;
-    --petal-light: #fff3ec;
+    --petal-tip: #cf779d85;
+    --petal-center: #f7c5d5a5;
+    --petal-light: #fff5edc7;
     --petal-direction: -1;
     isolation: isolate;
     position: relative;
@@ -252,9 +265,9 @@
   }
   .home .petal-list a:nth-child(even) { --petal-direction: 1; }
   .home .petal-list a:nth-child(4n + 2), .home .petal-list a:nth-child(4n + 3) {
-    --petal-tip: #eaa79f;
-    --petal-center: #f8d3c9;
-    --petal-light: #fff4e8;
+    --petal-tip: #e39b938a;
+    --petal-center: #f6cfc2b0;
+    --petal-light: #fff4e8c7;
   }
   .home .petal-list a::before {
     content: "";
@@ -267,7 +280,8 @@
     background:
       repeating-conic-gradient(from 183deg at 96% 8%, transparent 0deg 7deg, #aa53701a 7deg 7.7deg, transparent 7.7deg 16deg),
       radial-gradient(ellipse at 29% 42%, var(--petal-light) 0%, var(--petal-center) 53%, transparent 78%),
-      linear-gradient(147deg, var(--petal-center) 8%, var(--petal-light) 25%, var(--petal-tip) 78%, #c77b98 100%);
+      linear-gradient(147deg, var(--petal-center) 8%, var(--petal-light) 25%, var(--petal-tip) 78%, #b45b8585 100%);
+    backdrop-filter: blur(2px);
     box-shadow: inset 1px 3px 5px #fff4eea0, inset -4px -4px 10px #9f476326, 0 4px 6px #7f315626;
     pointer-events: none;
   }
@@ -286,6 +300,17 @@
     bottom: 0;
     width: min(510px, 100%);
     padding-bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 519px) {
+  .compact-home::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 56% 0 0;
+    background: url("../assets/compact-home-portrait.jpg") center bottom / 100% auto no-repeat;
+    mask-image: linear-gradient(transparent, #000 46%);
+    pointer-events: none;
   }
 }
 @media (min-width: 520px) and (max-width: 840px), (min-width: 520px) and (max-aspect-ratio: 1/1) {
