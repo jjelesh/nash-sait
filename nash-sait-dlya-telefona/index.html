@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="няш-план">
@@ -13,8 +13,9 @@
   <title>няш-план</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Great+Vibes&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Great+Vibes&family=Marck+Script&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261212-daycoach">
+  <link rel="stylesheet" href="css/home-compact.css?v=1">
 </head>
 <body class="home">
   <svg class="stage" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-label="Цветок с разделами">
@@ -31,6 +32,12 @@
         <stop offset=".5" stop-color="#d9b46e"/>
         <stop offset="1" stop-color="#a87b3a"/>
       </linearGradient>
+      <linearGradient id="brandInk" x2="0" y2="1">
+        <stop stop-color="#6c253f"/>
+        <stop offset=".38" stop-color="#aa4963"/>
+        <stop offset=".62" stop-color="#7b2c47"/>
+        <stop offset="1" stop-color="#592337"/>
+      </linearGradient>
       <radialGradient id="medalCore" cx=".35" cy=".3">
         <stop offset="0" stop-color="#fff"/>
         <stop offset="1" stop-color="#f6bcd0"/>
@@ -41,6 +48,9 @@
     <g id="petals">
       <g class="site-brand" transform="translate(836 323)">
         <g class="site-brand-content">
+          <g class="brand-stars" aria-hidden="true">
+            <text x="-307" y="-35">✧</text><text x="284" y="-84">✦</text><text x="315" y="-13">✧</text>
+          </g>
           <text class="site-brand-title" text-anchor="middle" textLength="545"
                 lengthAdjust="spacingAndGlyphs" role="heading" aria-level="1">няш-план</text>
         </g>
@@ -60,17 +70,29 @@
     </details>
   </aside>
 
-  <nav class="petal-list" id="petalList"></nav>
+  <main class="compact-home">
+    <div class="compact-brand">
+      <span class="compact-spark compact-spark-left" aria-hidden="true">✧</span>
+      <h1>няш-план</h1>
+      <span class="compact-spark compact-spark-right" aria-hidden="true">✦</span>
+    </div>
+    <nav class="petal-list" id="petalList" aria-label="Разделы няш-плана"></nav>
+  </main>
 
   <button class="home-menu-btn" id="menuBtn" aria-expanded="false" aria-controls="homeMenu">
-    <svg viewBox="0 0 34 24" aria-hidden="true"><path d="M3 20 L5 7 L11 13 L17 3 L23 13 L29 7 L31 20 Z"/><path d="M3 22 H31"/></svg>
+    <span class="menu-mark" aria-hidden="true">✦</span>
     <span>меню</span>
   </button>
-  <div class="home-bar home-menu" id="homeMenu" hidden>
+  <div class="home-menu-shade" id="homeMenuShade" hidden aria-hidden="true"></div>
+  <div class="home-bar home-menu" id="homeMenu" aria-labelledby="homeMenuTitle" role="region" hidden>
+    <div class="home-menu-head">
+      <h2 id="homeMenuTitle">Меню</h2>
+      <button class="home-menu-close" type="button" aria-label="Закрыть меню">×</button>
+    </div>
     <a class="pill pill-main" href="section.html?s=plan">☾ Мой день</a>
     <button class="pill pill-main" onclick="day.whatNow()">✦ Что мне делать?</button>
     <button class="pill sos-pill" onclick="day.urge()">♥ SOS: залипаю</button>
-    <span class="menu-sep"></span>
+    <p class="menu-copy-label">Резервная копия</p>
     <button class="pill" data-export>Сохранить копию</button>
     <button class="pill" data-import>Загрузить копию</button>
   </div>
@@ -136,7 +158,17 @@
 
       const li = document.createElement('a');
       li.href = href;
-      li.innerHTML = '<b>' + LABELS[s.id].name + '</b><small>' + LABELS[s.id].sub + '</small>';
+      const icon = document.createElement('span');
+      icon.className = 'compact-petal-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = p.icon;
+      const label = document.createElement('span');
+      const name = document.createElement('b');
+      const caption = document.createElement('small');
+      name.textContent = L.name;
+      caption.textContent = L.sub;
+      label.append(name, caption);
+      li.append(icon, label);
       list.appendChild(li);
     });
 
@@ -157,9 +189,24 @@
 
     // Меню внизу: одна кнопка-корона вместо ряда пилюль.
     const menuBtn = document.getElementById('menuBtn'), menu = document.getElementById('homeMenu');
-    const setMenu = (open) => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', open); menuBtn.classList.toggle('open', open); };
-    menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
-    document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
+    const shade = document.getElementById('homeMenuShade');
+    const closeMenu = menu.querySelector('.home-menu-close');
+    function setMenu(open, restoreFocus = false) {
+      menu.hidden = shade.hidden = !open;
+      menuBtn.setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('home-menu-open', open);
+      if (open) closeMenu.focus();
+      else if (restoreFocus) menuBtn.focus();
+    }
+    menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+    closeMenu.addEventListener('click', () => setMenu(false, true));
+    shade.addEventListener('click', () => setMenu(false, true));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !menu.hidden) setMenu(false, true);
+    });
+    menu.addEventListener('click', (event) => {
+      if (event.target.closest('.pill-main, .sos-pill, .sync-pill')) setMenu(false);
+    });
     const todayListEl = document.getElementById('todayList');
     todayListEl.replaceChildren(...(items.length ? items : [{ t: g.sub }]).map((it) => {
       const li = document.createElement('li');
